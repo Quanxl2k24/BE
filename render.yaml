@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: hit-lc
+    env: docker
+    plan: free
+    dockerComposeFilePath: ./docker-compose.yml
+    dockerComposeService: app
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        value: jdbc:mysql://mysql:3306/hit-lc?createDatabaseIfNotExist=true
+      - key: SPRING_DATASOURCE_USERNAME
+        value: app
+      - key: SPRING_DATASOURCE_PASSWORD
+        value: secret
+
+      - key: JWT_SECRET
+        sync: false
+      - key: MAIL
+        sync: false
+      - key: APP_PASS_MAIL
+        sync: false
+
+      - key: CLOUD_DINARY_NAME
+        sync: false
+      - key: CLOUD_DINARY_API_KEY
+        sync: false
+      - key: CLOUD_DINARY_API_SECRET
+        sync: false
+
+      - key: REDIS-HOST
+        value: redis
+      - key: REDIS-PORT
+        value: "6379"
+
+  - type: private_service
+    name: mysql
+    env: docker
+    plan: free
+    dockerComposeFilePath: ./docker-compose.yml
+    dockerComposeService: mysql
+
+  - type: private_service
+    name: redis
+    env: docker
+    plan: free
+    dockerComposeFilePath: ./docker-compose.yml
+    dockerComposeService: redis
