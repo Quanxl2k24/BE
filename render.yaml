@@ -8,10 +8,11 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - mysql
-      - redis
+      mysql:
+        condition: service_healthy # <== QUAN TRỌNG: Chờ MySQL khỏe hẳn mới chạy App
+      redis:
+        condition: service_started
     environment:
-      # Cấu hình mặc định khi chạy docker-compose up ở local
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/hit-lc?createDatabaseIfNotExist=true
       SPRING_DATASOURCE_USERNAME: app
       SPRING_DATASOURCE_PASSWORD: secret
@@ -27,15 +28,21 @@ services:
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: hit-lc # Tên DB khớp với connection string
-      MYSQL_USER: app # Tạo user riêng khớp với render.yaml
-      MYSQL_PASSWORD: secret # Tạo password riêng khớp với render.yaml
+      MYSQL_DATABASE: hit-lc
+      MYSQL_USER: app
+      MYSQL_PASSWORD: secret
     ports:
       - "3307:3306"
     volumes:
       - db_data:/var/lib/mysql
     networks:
       - mynetwork
+    # <== THÊM ĐOẠN NÀY: Kiểm tra sức khỏe Database
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   # Service Redis (Cache)
   redis:
@@ -47,7 +54,7 @@ services:
     networks:
       - mynetwork
 
-  # (Tùy chọn) PHPMyAdmin để quản lý DB
+  # (Tùy chọn) PHPMyAdmin
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     container_name: phpmyadmin
@@ -58,7 +65,8 @@ services:
       PMA_PORT: 3306
       MYSQL_ROOT_PASSWORD: root
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy # PHPMyAdmin cũng nên đợi MySQL
     networks:
       - mynetwork
 
