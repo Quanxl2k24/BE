@@ -1,47 +1,69 @@
+version: "3.8"
+
 services:
-  - type: web
-    name: hit-lc
-    env: docker
-    plan: free
-    dockerComposeFilePath: ./docker-compose.yml
-    dockerComposeService: app
-    envVars:
-      - key: SPRING_DATASOURCE_URL
-        value: jdbc:mysql://mysql:3306/hit-lc?createDatabaseIfNotExist=true
-      - key: SPRING_DATASOURCE_USERNAME
-        value: app
-      - key: SPRING_DATASOURCE_PASSWORD
-        value: secret
+  # Service App (Backend Spring Boot)
+  app:
+    build: .
+    container_name: springboot-app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+      - redis
+    environment:
+      # Cấu hình mặc định khi chạy docker-compose up ở local
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/hit-lc?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: app
+      SPRING_DATASOURCE_PASSWORD: secret
+      REDIS-HOST: redis
+      REDIS-PORT: 6379
+    networks:
+      - mynetwork
 
-      - key: JWT_SECRET
-        sync: false
-      - key: MAIL
-        sync: false
-      - key: APP_PASS_MAIL
-        sync: false
+  # Service Database (MySQL)
+  mysql:
+    image: mysql:8
+    container_name: mysql-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: hit-lc # Tên DB khớp với connection string
+      MYSQL_USER: app # Tạo user riêng khớp với render.yaml
+      MYSQL_PASSWORD: secret # Tạo password riêng khớp với render.yaml
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - mynetwork
 
-      - key: CLOUD_DINARY_NAME
-        sync: false
-      - key: CLOUD_DINARY_API_KEY
-        sync: false
-      - key: CLOUD_DINARY_API_SECRET
-        sync: false
+  # Service Redis (Cache)
+  redis:
+    image: redis:alpine
+    container_name: redis-cache
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - mynetwork
 
-      - key: REDIS-HOST
-        value: redis
-      - key: REDIS-PORT
-        value: "6379"
+  # (Tùy chọn) PHPMyAdmin để quản lý DB
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: root
+    depends_on:
+      - mysql
+    networks:
+      - mynetwork
 
-  - type: private_service
-    name: mysql
-    env: docker
-    plan: free
-    dockerComposeFilePath: ./docker-compose.yml
-    dockerComposeService: mysql
+volumes:
+  db_data:
 
-  - type: private_service
-    name: redis
-    env: docker
-    plan: free
-    dockerComposeFilePath: ./docker-compose.yml
-    dockerComposeService: redis
+networks:
+  mynetwork:
