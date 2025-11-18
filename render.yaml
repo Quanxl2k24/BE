@@ -1,7 +1,7 @@
 version: "3.8"
 
 services:
-  # Service App (Backend Spring Boot)
+  # Service App
   app:
     build: .
     container_name: springboot-app
@@ -9,7 +9,7 @@ services:
       - "8080:8080"
     depends_on:
       mysql:
-        condition: service_healthy # <== QUAN TRỌNG: Chờ MySQL khỏe hẳn mới chạy App
+        condition: service_healthy  # Bắt buộc đợi MySQL khỏe mạnh
       redis:
         condition: service_started
     environment:
@@ -21,7 +21,7 @@ services:
     networks:
       - mynetwork
 
-  # Service Database (MySQL)
+  # Service MySQL
   mysql:
     image: mysql:8
     container_name: mysql-db
@@ -37,14 +37,15 @@ services:
       - db_data:/var/lib/mysql
     networks:
       - mynetwork
-    # <== THÊM ĐOẠN NÀY: Kiểm tra sức khỏe Database
+    # SỬA LẠI ĐOẠN NÀY: Thêm -u root -proot để lệnh ping thành công
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 10s # Cho phép MySQL 10s khởi động trước khi bắt đầu check
 
-  # Service Redis (Cache)
+  # Service Redis
   redis:
     image: redis:alpine
     container_name: redis-cache
@@ -54,7 +55,7 @@ services:
     networks:
       - mynetwork
 
-  # (Tùy chọn) PHPMyAdmin
+  # PHPMyAdmin
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     container_name: phpmyadmin
@@ -66,7 +67,7 @@ services:
       MYSQL_ROOT_PASSWORD: root
     depends_on:
       mysql:
-        condition: service_healthy # PHPMyAdmin cũng nên đợi MySQL
+        condition: service_healthy
     networks:
       - mynetwork
 
